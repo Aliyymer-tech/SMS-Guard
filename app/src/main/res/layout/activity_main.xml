@@ -10,7 +10,7 @@
         android:orientation="vertical"
         android:paddingStart="24dp"
         android:paddingEnd="24dp"
-        android:paddingTop="8dp"
+        android:paddingTop="28dp"
         android:paddingBottom="68dp">
 
         <LinearLayout
@@ -219,7 +219,7 @@
         android:layout_gravity="bottom"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="10dp"
+        android:layout_marginBottom="24dp"
         android:orientation="vertical"
         android:padding="10dp"
         android:background="@drawable/bg_panel"
