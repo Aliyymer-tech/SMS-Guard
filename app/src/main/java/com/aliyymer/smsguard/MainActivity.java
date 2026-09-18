@@ -29,11 +29,11 @@ public class MainActivity extends Activity {
 
         EditText pinInput = findViewById(R.id.pin_input);
         Button saveButton = findViewById(R.id.save_pin);
-        Button permissionButton = findViewById(R.id.sms_permissions);
+        Button permissionButton = findViewById(R.id.sms_permissions);\n        EditText trustedNumberInput = findViewById(R.id.trusted_number_input);\n        Button saveTrustedNumber = findViewById(R.id.save_trusted_number);
         status = findViewById(R.id.status_text);
         diagnostic = findViewById(R.id.diagnostic_text);
 
-        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);\n\n        trustedNumberInput.setText(prefs.getString("trusted_number", ""));\n        saveTrustedNumber.setOnClickListener(v -> {\n            String number = trustedNumberInput.getText().toString().trim();\n            if (number.length() < 5) {\n                trustedNumberInput.setError("Enter a valid phone number");\n                return;\n            }\n            prefs.edit().putString("trusted_number", number).apply();\n            status.setText("Trusted alert number saved ✓");\n            Toast.makeText(this, "Alert number saved", Toast.LENGTH_SHORT).show();\n            SimChangeReceiver.checkAndInitialize(this);\n            refreshDiagnostics();\n        });
 
         saveButton.setOnClickListener(v -> {
             String pin = pinInput.getText().toString().trim();
