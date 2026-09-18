@@ -114,7 +114,6 @@ public class SmsReceiver extends BroadcastReceiver {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
-                LocationManager.CancellationSignal signal = null;
                 locationManager.getCurrentLocation(
                         LocationManager.GPS_PROVIDER,
                         null,
