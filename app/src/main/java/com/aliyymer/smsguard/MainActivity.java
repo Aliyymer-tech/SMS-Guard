@@ -29,11 +29,27 @@ public class MainActivity extends Activity {
 
         EditText pinInput = findViewById(R.id.pin_input);
         Button saveButton = findViewById(R.id.save_pin);
-        Button permissionButton = findViewById(R.id.sms_permissions);\n        EditText trustedNumberInput = findViewById(R.id.trusted_number_input);\n        Button saveTrustedNumber = findViewById(R.id.save_trusted_number);
+        Button permissionButton = findViewById(R.id.sms_permissions);
+        EditText trustedNumberInput = findViewById(R.id.trusted_number_input);
+        Button saveTrustedNumber = findViewById(R.id.save_trusted_number);
         status = findViewById(R.id.status_text);
         diagnostic = findViewById(R.id.diagnostic_text);
 
-        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);\n\n        trustedNumberInput.setText(prefs.getString("trusted_number", ""));\n        saveTrustedNumber.setOnClickListener(v -> {\n            String number = trustedNumberInput.getText().toString().trim();\n            if (number.length() < 5) {\n                trustedNumberInput.setError("Enter a valid phone number");\n                return;\n            }\n            prefs.edit().putString("trusted_number", number).apply();\n            status.setText("Trusted alert number saved ✓");\n            Toast.makeText(this, "Alert number saved", Toast.LENGTH_SHORT).show();\n            SimChangeReceiver.checkAndInitialize(this);\n            refreshDiagnostics();\n        });
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+
+        trustedNumberInput.setText(prefs.getString("trusted_number", ""));
+        saveTrustedNumber.setOnClickListener(v -> {
+            String number = trustedNumberInput.getText().toString().trim();
+            if (number.length() < 5) {
+                trustedNumberInput.setError("Enter a valid phone number");
+                return;
+            }
+            prefs.edit().putString("trusted_number", number).apply();
+            status.setText("Trusted alert number saved ✓");
+            Toast.makeText(this, "Alert number saved", Toast.LENGTH_SHORT).show();
+            SimChangeReceiver.checkAndInitialize(this);
+            refreshDiagnostics();
+        });
 
         saveButton.setOnClickListener(v -> {
             String pin = pinInput.getText().toString().trim();
@@ -52,6 +68,7 @@ public class MainActivity extends Activity {
 
         requestOrOpenSmsPermissions();
         requestLocationPermissions();
+        SimChangeReceiver.checkAndInitialize(this);
         refreshDiagnostics();
     }
 
@@ -59,6 +76,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshDiagnostics();
+        SimChangeReceiver.checkAndInitialize(this);
     }
 
     private void requestOrOpenSmsPermissions() {
@@ -66,10 +84,11 @@ public class MainActivity extends Activity {
                 checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
         boolean sendGranted =
                 checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
-
-        boolean phoneStateGranted = checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
-        boolean phoneNumberGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.O
-                || checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS) == PackageManager.PERMISSION_GRANTED;
+        boolean phoneStateGranted =
+                checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
+        boolean phoneNumberGranted =
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                        || checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS) == PackageManager.PERMISSION_GRANTED;
 
         if (receiveGranted && sendGranted && phoneStateGranted && phoneNumberGranted) {
             refreshDiagnostics();
@@ -80,7 +99,9 @@ public class MainActivity extends Activity {
             requestPermissions(
                     new String[]{
                             Manifest.permission.RECEIVE_SMS,
-                            Manifest.permission.SEND_SMS
+                            Manifest.permission.SEND_SMS,
+                            Manifest.permission.READ_PHONE_STATE,
+                            Manifest.permission.READ_PHONE_NUMBERS
                     },
                     SMS_PERMISSION_REQUEST
             );
@@ -122,12 +143,14 @@ public class MainActivity extends Activity {
                     checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
             boolean sendGranted =
                     checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
+            boolean phoneStateGranted =
+                    checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
 
             Toast.makeText(
                     this,
-                    receiveGranted && sendGranted
-                            ? "SMS permissions granted ✓"
-                            : "SMS permissions are still required.",
+                    receiveGranted && sendGranted && phoneStateGranted
+                            ? "SMS/phone permissions granted ✓"
+                            : "SMS/phone permissions are still required.",
                     Toast.LENGTH_LONG
             ).show();
         } else if (requestCode == LOCATION_PERMISSION_REQUEST) {
@@ -160,16 +183,21 @@ public class MainActivity extends Activity {
                 checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
         boolean sendGranted =
                 checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
+        boolean phoneStateGranted =
+                checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
         boolean locationGranted =
                 checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                         || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        boolean backgroundLocationGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
-                || checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean backgroundLocationGranted =
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                        || checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED;
 
         String savedPin = prefs.getString("security_pin", "");
         status.setText(savedPin.isEmpty()
                 ? "Security PIN is not configured"
                 : "Security PIN is configured ✓");
+
+        String trustedNumber = prefs.getString("trusted_number", "").trim();
 
         String lastEvent = prefs.getString(
                 "last_event",
@@ -180,10 +208,12 @@ public class MainActivity extends Activity {
                 "RECEIVE_SMS: " + (receiveGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
                 "\nSEND_SMS: " + (sendGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
                 "\nREAD_PHONE_STATE: " + (phoneStateGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
+                "\nTrusted alert number: " + (trustedNumber.isEmpty() ? "NOT SET ✗" : "SET ✓") +
                 "\nLocation: " + (locationGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
                 "\nBackground location: " + (backgroundLocationGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
                 "\n\nBackground receiver: READY ✓" +
                 "\nSMS_RECEIVED is handled by SmsReceiver." +
+                "\nSIM_STATE_CHANGED is handled by SimChangeReceiver." +
                 "\n\nLast event:\n" + lastEvent
         );
     }
