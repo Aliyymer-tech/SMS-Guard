@@ -9,9 +9,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
-import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
+import android.os.BatteryManager;
 import android.provider.Telephony;
 import android.telephony.SmsManager;
 import android.telephony.SmsMessage;
@@ -40,9 +38,7 @@ public class SmsReceiver extends BroadcastReceiver {
             }
         }
 
-        String body = bodyBuilder.toString().trim();
-        String[] parts = body.split("\\s+");
-
+        String[] parts = bodyBuilder.toString().trim().split("\\s+");
         if (parts.length != 2 || !"STATUS".equalsIgnoreCase(parts[0])) {
             saveEvent(prefs, "SMS received, but command was not recognized.");
             return;
@@ -65,97 +61,53 @@ public class SmsReceiver extends BroadcastReceiver {
             return;
         }
 
-        String replyBase = buildBatteryReply(context);
-        fetchLocationAndReply(context, intent, prefs, sender, replyBase);
+        // IMPORTANT: reply immediately. Do not wait for a fresh GPS fix.
+        String reply = buildStatusReply(context);
+        sendReply(context, intent, prefs, sender, reply);
     }
 
-    private String buildBatteryReply(Context context) {
-        android.os.BatteryManager battery =
-                (android.os.BatteryManager) context.getSystemService(Context.BATTERY_SERVICE);
+    @SuppressLint("MissingPermission")
+    private String buildStatusReply(Context context) {
+        BatteryManager battery =
+                (BatteryManager) context.getSystemService(Context.BATTERY_SERVICE);
 
         int level = battery == null ? -1 :
-                battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+                battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
 
-        return "SMS Guard STATUS\nBattery: " +
-                (level >= 0 ? level + "%" : "Unknown") +
-                "\nDevice: Online";
+        StringBuilder reply = new StringBuilder("SMS Guard STATUS");
+        reply.append("\nBattery: ")
+                .append(level >= 0 ? level + "%" : "Unknown");
+        reply.append("\nDevice: Online");
+
+        Location location = getLastKnownLocation(context);
+        if (location != null) {
+            reply.append("\nLocation: Lat ")
+                    .append(String.format(java.util.Locale.US, "%.6f", location.getLatitude()))
+                    .append(", Lon ")
+                    .append(String.format(java.util.Locale.US, "%.6f", location.getLongitude()))
+                    .append("\n(Last known location)");
+        } else {
+            reply.append("\nLocation: Unavailable");
+        }
+
+        return reply.toString();
     }
 
     @SuppressLint("MissingPermission")
-    private void fetchLocationAndReply(
-            Context context,
-            Intent intent,
-            SharedPreferences prefs,
-            String sender,
-            String replyBase) {
-
-        boolean locationGranted =
+    private Location getLastKnownLocation(Context context) {
+        boolean fine =
                 context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                        == PackageManager.PERMISSION_GRANTED
-                        || context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        == PackageManager.PERMISSION_GRANTED;
+        boolean coarse =
+                context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
                         == PackageManager.PERMISSION_GRANTED;
 
-        if (!locationGranted) {
-            sendReply(context, intent, prefs, sender,
-                    replyBase + "\nLocation: Permission not granted.");
-            return;
-        }
+        if (!fine && !coarse) return null;
 
-        LocationManager locationManager =
+        LocationManager manager =
                 (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+        if (manager == null) return null;
 
-        if (locationManager == null) {
-            sendReply(context, intent, prefs, sender,
-                    replyBase + "\nLocation: Location service unavailable.");
-            return;
-        }
-
-        final Location lastKnown = getLastKnownLocation(locationManager, context);
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            try {
-                locationManager.getCurrentLocation(
-                        LocationManager.GPS_PROVIDER,
-                        null,
-                        context.getMainExecutor(),
-                        location -> {
-                            if (location != null) {
-                                sendReply(context, intent, prefs, sender,
-                                        replyBase + "\nLocation: " +
-                                                formatLocation(location));
-                            } else if (lastKnown != null) {
-                                sendReply(context, intent, prefs, sender,
-                                        replyBase + "\nLocation: " +
-                                                formatLocation(lastKnown) +
-                                                "\n(Last known location)");
-                            } else {
-                                sendReply(context, intent, prefs, sender,
-                                        replyBase + "\nLocation: Unable to get GPS fix.");
-                            }
-                        }
-                );
-                return;
-            } catch (SecurityException e) {
-                sendReply(context, intent, prefs, sender,
-                        replyBase + "\nLocation: Android blocked location access.");
-                return;
-            } catch (Exception e) {
-                // Fall through to last-known location.
-            }
-        }
-
-        if (lastKnown != null) {
-            sendReply(context, intent, prefs, sender,
-                    replyBase + "\nLocation: " + formatLocation(lastKnown) +
-                            "\n(Last known location)");
-        } else {
-            sendReply(context, intent, prefs, sender,
-                    replyBase + "\nLocation: GPS fix unavailable.");
-        }
-    }
-
-    @SuppressLint("MissingPermission")
-    private Location getLastKnownLocation(LocationManager manager, Context context) {
         Location best = null;
         String[] providers = {
                 LocationManager.GPS_PROVIDER,
@@ -173,12 +125,8 @@ public class SmsReceiver extends BroadcastReceiver {
             } catch (Exception ignored) {
             }
         }
-        return best;
-    }
 
-    private String formatLocation(Location location) {
-        return "Lat: " + String.format(java.util.Locale.US, "%.6f", location.getLatitude()) +
-                "\nLon: " + String.format(java.util.Locale.US, "%.6f", location.getLongitude());
+        return best;
     }
 
     private void sendReply(
@@ -201,9 +149,10 @@ public class SmsReceiver extends BroadcastReceiver {
             }
 
             smsManager.sendTextMessage(sender, null, reply, null, null);
-            saveEvent(prefs, "STATUS accepted ✓ Reply with battery + location sent.");
+            saveEvent(prefs, "STATUS accepted ✓ Immediate reply sent.");
         } catch (SecurityException e) {
-            saveEvent(prefs, "STATUS accepted, but Android blocked SMS sending (SEND_SMS permission).");
+            saveEvent(prefs,
+                    "STATUS accepted, but Android blocked SMS sending (SEND_SMS permission).");
         } catch (Exception e) {
             saveEvent(prefs,
                     "STATUS accepted, but reply could not be sent: " +
