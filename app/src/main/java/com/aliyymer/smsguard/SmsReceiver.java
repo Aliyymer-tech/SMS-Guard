@@ -17,6 +17,8 @@ import android.telephony.SubscriptionManager;
 
 public class SmsReceiver extends BroadcastReceiver {
     private static final String PREFS = "sms_guard";
+    private static final String MAPS_BASE =
+            "https://www.google.com/maps/search/?api=1&query=";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -81,11 +83,23 @@ public class SmsReceiver extends BroadcastReceiver {
 
         Location location = getLastKnownLocation(context);
         if (location != null) {
+            String lat = String.format(
+                    java.util.Locale.US, "%.6f", location.getLatitude());
+            String lon = String.format(
+                    java.util.Locale.US, "%.6f", location.getLongitude());
+
             reply.append("\nLocation: Lat ")
-                    .append(String.format(java.util.Locale.US, "%.6f", location.getLatitude()))
+                    .append(lat)
                     .append(", Lon ")
-                    .append(String.format(java.util.Locale.US, "%.6f", location.getLongitude()))
+                    .append(lon)
                     .append("\n(Last known location)");
+
+            // Google Maps search link. Creating the link does not require internet.
+            reply.append("\nMaps: ")
+                    .append(MAPS_BASE)
+                    .append(lat)
+                    .append("%2C")
+                    .append(lon);
         } else {
             reply.append("\nLocation: Unavailable");
         }
