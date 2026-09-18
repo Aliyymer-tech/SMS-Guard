@@ -62,7 +62,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="CONFIGURATION"
+                    android:text="Configuration"
                     android:textColor="#888888"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -87,7 +87,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="SECURITY PIN (4+ DIGITS)"
+                    android:text="Security IN 4+ DIGITS"
                     android:textColor="#888888"
                     android:textSize="12sp"
                     android:fontFamily="monospace" />
@@ -111,7 +111,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="TRUSTED ALERT NUMBER"
+                    android:text="Turested 
+Alert no"
                     android:textColor="#888888"
                     android:textSize="12sp"
                     android:fontFamily="monospace" />
@@ -137,7 +138,7 @@
                     android:layout_height="40dp"
                     android:layout_marginTop="10dp"
                     android:background="@drawable/bg_button_primary"
-                    android:text="SAVE SETTINGS"
+                    android:text="Save Settings"
                     android:textColor="#FFFFFF"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -151,7 +152,7 @@
                     android:layout_height="42dp"
                     android:layout_marginTop="6dp"
                     android:background="@drawable/bg_button_secondary"
-                    android:text="SMS PERMISSIONS"
+                    android:text="SMS Permissions"
                     android:textColor="#E0E0E0"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -180,7 +181,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="SYSTEM STATUS"
+                    android:text="System Status"
                     android:textColor="#888888"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -189,7 +190,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="[ ACTIVE ]"
+                    android:text="Value"
                     android:textColor="#888888"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -239,7 +240,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:text="HANDLED BY: SmsReceiver / SimChangeReceiver"
+            android:text="©2026 SMS Guard | All rights reserved"
             android:textColor="#888888"
             android:textSize="11sp"
             android:fontFamily="monospace" />
