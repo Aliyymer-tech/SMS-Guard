@@ -53,6 +53,33 @@
             android:text="Save PIN"
             android:textStyle="bold" />
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:text="Trusted alert number"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/trusted_number_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Number to alert if SIM changes"
+            android:inputType="phone"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#7F89A6" />
+
+        <Button
+            android:id="@+id/save_trusted_number"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Save Alert Number"
+            android:textStyle="bold" />
+
         <Button
             android:id="@+id/sms_permissions"
             android:layout_width="match_parent"
