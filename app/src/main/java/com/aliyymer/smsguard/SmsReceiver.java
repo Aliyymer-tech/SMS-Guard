@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.app.PendingIntent;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
@@ -14,6 +15,7 @@ import android.provider.Telephony;
 import android.telephony.SmsManager;
 import android.telephony.SmsMessage;
 import android.telephony.SubscriptionManager;
+import android.provider.Settings;
 
 public class SmsReceiver extends BroadcastReceiver {
     private static final String PREFS = "sms_guard";
@@ -162,8 +164,24 @@ public class SmsReceiver extends BroadcastReceiver {
                 smsManager = SmsManager.getDefault();
             }
 
-            smsManager.sendTextMessage(sender, null, reply, null, null);
-            saveEvent(prefs, "STATUS accepted ✓ Immediate reply sent.");
+            Intent sentIntent = new Intent(context, SmsSendResultReceiver.class);
+            sentIntent.setAction("com.aliyymer.smsguard.SMS_SENT");
+            sentIntent.putExtra("recipient", sender);
+
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                flags |= PendingIntent.FLAG_IMMUTABLE;
+            }
+
+            PendingIntent sentPendingIntent = PendingIntent.getBroadcast(
+                    context,
+                    (int) System.currentTimeMillis(),
+                    sentIntent,
+                    flags
+            );
+
+            smsManager.sendTextMessage(sender, null, reply, sentPendingIntent, null);
+            saveEvent(prefs, "STATUS accepted ✓ Reply requested; waiting for SMS send confirmation.");
         } catch (SecurityException e) {
             saveEvent(prefs,
                     "STATUS accepted, but Android blocked SMS sending (SEND_SMS permission).");
