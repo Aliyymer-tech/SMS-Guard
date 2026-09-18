@@ -210,6 +210,7 @@ public class MainActivity extends Activity {
                 "last_event",
                 "No SMS has reached SMS Guard yet."
         );
+        lastEventText.setText("LAST EVENT: " + lastEvent);
 
         setStatus(securityPinStatus, savedPin.isEmpty(), "CONFIGURED", "NOT CONFIGURED");
         setStatus(receiveSmsStatus, receiveGranted, "GRANTED", "NOT GRANTED");
