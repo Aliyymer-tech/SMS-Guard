@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
     private TextView phoneStateStatus;
     private TextView locationStatus;
     private TextView backgroundLocationStatus;
+    private TextView lastEventText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,6 +49,7 @@ public class MainActivity extends Activity {
         phoneStateStatus = findViewById(R.id.status_phone_state);
         locationStatus = findViewById(R.id.status_location);
         backgroundLocationStatus = findViewById(R.id.status_bg_location);
+        lastEventText = findViewById(R.id.last_event_text);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         trustedNumberInput.setText(prefs.getString("trusted_number", ""));
