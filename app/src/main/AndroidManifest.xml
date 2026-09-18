@@ -25,6 +25,10 @@
         </activity>
 
         <receiver
+            android:name=".SmsSendResultReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".SmsReceiver"
             android:exported="true">
             <intent-filter android:priority="999">
