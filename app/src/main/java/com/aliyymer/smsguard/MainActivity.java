@@ -67,7 +67,11 @@ public class MainActivity extends Activity {
         boolean sendGranted =
                 checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
 
-        if (receiveGranted && sendGranted) {
+        boolean phoneStateGranted = checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
+        boolean phoneNumberGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                || checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS) == PackageManager.PERMISSION_GRANTED;
+
+        if (receiveGranted && sendGranted && phoneStateGranted && phoneNumberGranted) {
             refreshDiagnostics();
             return;
         }
@@ -175,6 +179,7 @@ public class MainActivity extends Activity {
         diagnostic.setText(
                 "RECEIVE_SMS: " + (receiveGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
                 "\nSEND_SMS: " + (sendGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
+                "\nREAD_PHONE_STATE: " + (phoneStateGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
                 "\nLocation: " + (locationGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
                 "\nBackground location: " + (backgroundLocationGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
                 "\n\nBackground receiver: READY ✓" +
