@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#121212"
-    android:fillViewport="true">
+    android:background="#121212">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -225,4 +224,32 @@
             android:text="" />
 
     </LinearLayout>
-</ScrollView>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:padding="10dp"
+        android:background="#1E1E1E"
+        android:elevation="8dp">
+
+        <TextView
+            android:id="@+id/last_event_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="LAST EVENT: SMS Guard is starting..."
+            android:textColor="#888888"
+            android:textSize="11sp"
+            android:fontFamily="monospace"
+            android:maxLines="2" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="HANDLED BY: SmsReceiver / SimChangeReceiver"
+            android:textColor="#888888"
+            android:textSize="11sp"
+            android:fontFamily="monospace" />
+    </LinearLayout>
+</FrameLayout>
