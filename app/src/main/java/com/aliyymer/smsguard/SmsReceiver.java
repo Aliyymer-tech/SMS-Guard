@@ -2,11 +2,12 @@ package com.aliyymer.smsguard;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.app.BroadcastReceiver;
+import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.app.PendingIntent;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
@@ -15,7 +16,6 @@ import android.provider.Telephony;
 import android.telephony.SmsManager;
 import android.telephony.SmsMessage;
 import android.telephony.SubscriptionManager;
-import android.provider.Settings;
 
 public class SmsReceiver extends BroadcastReceiver {
     private static final String PREFS = "sms_guard";
@@ -65,7 +65,6 @@ public class SmsReceiver extends BroadcastReceiver {
             return;
         }
 
-        // IMPORTANT: reply immediately. Do not wait for a fresh GPS fix.
         String reply = buildStatusReply(context);
         sendReply(context, intent, prefs, sender, reply);
     }
@@ -96,7 +95,6 @@ public class SmsReceiver extends BroadcastReceiver {
                     .append(lon)
                     .append("\n(Last known location)");
 
-            // Google Maps search link. Creating the link does not require internet.
             reply.append("\nMaps: ")
                     .append(MAPS_BASE)
                     .append(lat)
@@ -151,6 +149,13 @@ public class SmsReceiver extends BroadcastReceiver {
             SharedPreferences prefs,
             String sender,
             String reply) {
+        if (context.checkSelfPermission(Manifest.permission.SEND_SMS)
+                != PackageManager.PERMISSION_GRANTED) {
+            saveEvent(prefs,
+                    "STATUS accepted, but Android blocked SMS sending. Grant SEND_SMS permission.");
+            return;
+        }
+
         try {
             int subId = intent.getIntExtra(
                     SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,
@@ -164,24 +169,35 @@ public class SmsReceiver extends BroadcastReceiver {
                 smsManager = SmsManager.getDefault();
             }
 
-            Intent sentIntent = new Intent(context, SmsSendResultReceiver.class);
-            sentIntent.setAction("com.aliyymer.smsguard.SMS_SENT");
-            sentIntent.putExtra("recipient", sender);
+            java.util.ArrayList<String> messageParts = smsManager.divideMessage(reply);
+            java.util.ArrayList<PendingIntent> sentIntents =
+                    new java.util.ArrayList<>();
 
-            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                flags |= PendingIntent.FLAG_IMMUTABLE;
+            for (int i = 0; i < messageParts.size(); i++) {
+                Intent sentIntent = new Intent(context, SmsSendResultReceiver.class);
+                sentIntent.setAction("com.aliyymer.smsguard.SMS_SENT");
+                sentIntent.putExtra("recipient", sender);
+                sentIntent.putExtra("part_index", i);
+                sentIntent.putExtra("part_count", messageParts.size());
+
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                    flags |= PendingIntent.FLAG_IMMUTABLE;
+                }
+
+                sentIntents.add(PendingIntent.getBroadcast(
+                        context,
+                        (int) (System.currentTimeMillis() + i),
+                        sentIntent,
+                        flags
+                ));
             }
 
-            PendingIntent sentPendingIntent = PendingIntent.getBroadcast(
-                    context,
-                    (int) System.currentTimeMillis(),
-                    sentIntent,
-                    flags
-            );
+            smsManager.sendMultipartTextMessage(
+                    sender, null, messageParts, sentIntents, null);
 
-            smsManager.sendTextMessage(sender, null, reply, sentPendingIntent, null);
-            saveEvent(prefs, "STATUS accepted ✓ Reply requested; waiting for SMS send confirmation.");
+            saveEvent(prefs,
+                    "STATUS accepted ✓ Reply requested; waiting for SMS send confirmation.");
         } catch (SecurityException e) {
             saveEvent(prefs,
                     "STATUS accepted, but Android blocked SMS sending (SEND_SMS permission).");
