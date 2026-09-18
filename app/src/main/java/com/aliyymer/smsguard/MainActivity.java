@@ -22,45 +22,60 @@ public class MainActivity extends Activity {
     private TextView status;
     private TextView diagnostic;
 
+    private TextView securityPinStatus;
+    private TextView receiveSmsStatus;
+    private TextView sendSmsStatus;
+    private TextView phoneStateStatus;
+    private TextView locationStatus;
+    private TextView backgroundLocationStatus;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
         EditText pinInput = findViewById(R.id.pin_input);
-        Button saveButton = findViewById(R.id.save_pin);
-        Button permissionButton = findViewById(R.id.sms_permissions);
         EditText trustedNumberInput = findViewById(R.id.trusted_number_input);
-        Button saveTrustedNumber = findViewById(R.id.save_trusted_number);
-        status = findViewById(R.id.status_text);
-        diagnostic = findViewById(R.id.diagnostic_text);
+        Button saveSettings = findViewById(R.id.save_settings);
+        Button permissionButton = findViewById(R.id.sms_permissions);
+
+        status = new TextView(this);
+        diagnostic = new TextView(this);
+
+        securityPinStatus = findViewById(R.id.status_security_pin);
+        receiveSmsStatus = findViewById(R.id.status_receive_sms);
+        sendSmsStatus = findViewById(R.id.status_send_sms);
+        phoneStateStatus = findViewById(R.id.status_phone_state);
+        locationStatus = findViewById(R.id.status_location);
+        backgroundLocationStatus = findViewById(R.id.status_bg_location);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-
         trustedNumberInput.setText(prefs.getString("trusted_number", ""));
-        saveTrustedNumber.setOnClickListener(v -> {
-            String number = trustedNumberInput.getText().toString().trim();
-            if (number.length() < 5) {
-                trustedNumberInput.setError("Enter a valid phone number");
-                return;
-            }
-            prefs.edit().putString("trusted_number", number).apply();
-            status.setText("Trusted alert number saved ✓");
-            Toast.makeText(this, "Alert number saved", Toast.LENGTH_SHORT).show();
-            SimChangeReceiver.checkAndInitialize(this);
-            refreshDiagnostics();
-        });
 
-        saveButton.setOnClickListener(v -> {
+        saveSettings.setOnClickListener(v -> {
             String pin = pinInput.getText().toString().trim();
-            if (!pin.matches("\\d{4,}")) {
-                pinInput.setError("Use at least 4 digits");
-                return;
+            String number = trustedNumberInput.getText().toString().trim();
+
+            if (!pin.isEmpty()) {
+                if (!pin.matches("\\d{4,}")) {
+                    pinInput.setError("Use at least 4 digits");
+                    return;
+                }
+                prefs.edit().putString("security_pin", pin).apply();
+                pinInput.setText("");
             }
-            prefs.edit().putString("security_pin", pin).apply();
-            pinInput.setText("");
-            status.setText("Security PIN saved ✓");
-            Toast.makeText(this, "PIN saved", Toast.LENGTH_SHORT).show();
+
+            if (!number.isEmpty()) {
+                if (number.length() < 5) {
+                    trustedNumberInput.setError("Enter a valid phone number");
+                    return;
+                }
+                prefs.edit().putString("trusted_number", number).apply();
+            }
+
+            status.setText("Settings saved ✓");
+            Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show();
+            SimChangeReceiver.checkAndInitialize(this);
             refreshDiagnostics();
         });
 
@@ -124,11 +139,6 @@ public class MainActivity extends Activity {
                     },
                     LOCATION_PERMISSION_REQUEST
             );
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                && checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                != PackageManager.PERMISSION_GRANTED) {
-            // Background location is requested separately by Android on newer versions.
-            // The app can still show its current permission state in diagnostics.
         }
     }
 
@@ -193,16 +203,18 @@ public class MainActivity extends Activity {
                         || checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED;
 
         String savedPin = prefs.getString("security_pin", "");
-        status.setText(savedPin.isEmpty()
-                ? "Security PIN is not configured"
-                : "Security PIN is configured ✓");
-
         String trustedNumber = prefs.getString("trusted_number", "").trim();
-
         String lastEvent = prefs.getString(
                 "last_event",
                 "No SMS has reached SMS Guard yet."
         );
+
+        setStatus(securityPinStatus, savedPin.isEmpty(), "CONFIGURED", "NOT CONFIGURED");
+        setStatus(receiveSmsStatus, receiveGranted, "GRANTED", "NOT GRANTED");
+        setStatus(sendSmsStatus, sendGranted, "GRANTED", "NOT GRANTED");
+        setStatus(phoneStateStatus, phoneStateGranted, "GRANTED", "NOT GRANTED");
+        setStatus(locationStatus, locationGranted, "GRANTED", "NOT GRANTED");
+        setStatus(backgroundLocationStatus, backgroundLocationGranted, "GRANTED", "NOT GRANTED");
 
         diagnostic.setText(
                 "RECEIVE_SMS: " + (receiveGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
@@ -216,5 +228,15 @@ public class MainActivity extends Activity {
                 "\nSIM_STATE_CHANGED is handled by SimChangeReceiver." +
                 "\n\nLast event:\n" + lastEvent
         );
+    }
+
+    private void setStatus(TextView view, boolean notConfigured, String good, String bad) {
+        if (notConfigured) {
+            view.setText("✗ " + bad);
+            view.setTextColor(0xFF888888);
+        } else {
+            view.setText("✓ " + good);
+            view.setTextColor(0xFF00E676);
+        }
     }
 }
