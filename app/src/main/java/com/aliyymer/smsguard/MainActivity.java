@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.widget.Button;
@@ -15,6 +16,7 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private static final int SMS_PERMISSION_REQUEST = 100;
+    private static final int LOCATION_PERMISSION_REQUEST = 101;
     private static final String PREFS = "sms_guard";
 
     private TextView status;
@@ -49,6 +51,7 @@ public class MainActivity extends Activity {
         permissionButton.setOnClickListener(v -> requestOrOpenSmsPermissions());
 
         requestOrOpenSmsPermissions();
+        requestLocationPermissions();
         refreshDiagnostics();
     }
 
@@ -69,18 +72,38 @@ public class MainActivity extends Activity {
             return;
         }
 
-        if (!receiveGranted || !sendGranted) {
-            try {
-                requestPermissions(
-                        new String[]{
-                                Manifest.permission.RECEIVE_SMS,
-                                Manifest.permission.SEND_SMS
-                        },
-                        SMS_PERMISSION_REQUEST
-                );
-            } catch (Exception e) {
-                openAppSettings();
-            }
+        try {
+            requestPermissions(
+                    new String[]{
+                            Manifest.permission.RECEIVE_SMS,
+                            Manifest.permission.SEND_SMS
+                    },
+                    SMS_PERMISSION_REQUEST
+            );
+        } catch (Exception e) {
+            openAppSettings();
+        }
+    }
+
+    private void requestLocationPermissions() {
+        boolean fineGranted =
+                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean coarseGranted =
+                checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+
+        if (!fineGranted && !coarseGranted) {
+            requestPermissions(
+                    new String[]{
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                    },
+                    LOCATION_PERMISSION_REQUEST
+            );
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                && checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            // Background location is requested separately by Android on newer versions.
+            // The app can still show its current permission state in diagnostics.
         }
     }
 
@@ -96,15 +119,25 @@ public class MainActivity extends Activity {
             boolean sendGranted =
                     checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
 
-            if (receiveGranted && sendGranted) {
-                Toast.makeText(this, "SMS permissions granted ✓", Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(
-                        this,
-                        "SMS permissions are still required. Use SMS PERMISSIONS below.",
-                        Toast.LENGTH_LONG
-                ).show();
-            }
+            Toast.makeText(
+                    this,
+                    receiveGranted && sendGranted
+                            ? "SMS permissions granted ✓"
+                            : "SMS permissions are still required.",
+                    Toast.LENGTH_LONG
+            ).show();
+        } else if (requestCode == LOCATION_PERMISSION_REQUEST) {
+            boolean locationGranted =
+                    checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                            || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+
+            Toast.makeText(
+                    this,
+                    locationGranted
+                            ? "Location permission granted ✓"
+                            : "Location permission is required for GPS.",
+                    Toast.LENGTH_LONG
+            ).show();
         }
     }
 
@@ -123,13 +156,16 @@ public class MainActivity extends Activity {
                 checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
         boolean sendGranted =
                 checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
+        boolean locationGranted =
+                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean backgroundLocationGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                || checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED;
 
         String savedPin = prefs.getString("security_pin", "");
-        if (!savedPin.isEmpty()) {
-            status.setText("Security PIN is configured ✓");
-        } else {
-            status.setText("Security PIN is not configured");
-        }
+        status.setText(savedPin.isEmpty()
+                ? "Security PIN is not configured"
+                : "Security PIN is configured ✓");
 
         String lastEvent = prefs.getString(
                 "last_event",
@@ -139,6 +175,8 @@ public class MainActivity extends Activity {
         diagnostic.setText(
                 "RECEIVE_SMS: " + (receiveGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
                 "\nSEND_SMS: " + (sendGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
+                "\nLocation: " + (locationGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
+                "\nBackground location: " + (backgroundLocationGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
                 "\n\nBackground receiver: READY ✓" +
                 "\nSMS_RECEIVED is handled by SmsReceiver." +
                 "\n\nLast event:\n" + lastEvent
