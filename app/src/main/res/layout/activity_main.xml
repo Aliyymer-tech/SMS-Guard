@@ -53,6 +53,14 @@
             android:text="Save PIN"
             android:textStyle="bold" />
 
+        <Button
+            android:id="@+id/sms_permissions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="SMS PERMISSIONS"
+            android:textStyle="bold" />
+
         <TextView
             android:id="@+id/status_text"
             android:layout_width="wrap_content"
