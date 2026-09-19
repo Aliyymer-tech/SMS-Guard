@@ -19,15 +19,8 @@ public class MainActivity extends Activity {
     private static final int LOCATION_PERMISSION_REQUEST = 101;
     private static final String PREFS = "sms_guard";
 
-    private TextView status;
-    private TextView diagnostic;
-
-    private TextView securityPinStatus;
-    private TextView receiveSmsStatus;
-    private TextView sendSmsStatus;
-    private TextView phoneStateStatus;
-    private TextView locationStatus;
-    private TextView backgroundLocationStatus;
+    private TextView securityPinStatus, receiveSmsStatus, sendSmsStatus;
+    private TextView phoneStateStatus, locationStatus, backgroundLocationStatus;
     private TextView lastEventText;
 
     @Override
@@ -39,9 +32,6 @@ public class MainActivity extends Activity {
         EditText trustedNumberInput = findViewById(R.id.trusted_number_input);
         Button saveSettings = findViewById(R.id.save_settings);
         Button permissionButton = findViewById(R.id.sms_permissions);
-
-        status = new TextView(this);
-        diagnostic = new TextView(this);
 
         securityPinStatus = findViewById(R.id.status_security_pin);
         receiveSmsStatus = findViewById(R.id.status_receive_sms);
@@ -80,10 +70,10 @@ public class MainActivity extends Activity {
             refreshDiagnostics();
         });
 
-        permissionButton.setOnClickListener(v -> requestOrOpenSmsPermissions());
+        permissionButton.setOnClickListener(v -> requestOrOpenPermissions());
 
-        requestOrOpenSmsPermissions();
-        requestLocationPermissions();
+        // Only start one runtime permission flow at a time.
+        requestOrOpenPermissions();
         SimChangeReceiver.checkAndInitialize(this);
         refreshDiagnostics();
     }
@@ -98,66 +88,86 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) {
-            refreshDiagnostics();
-        }
+        if (hasFocus) refreshDiagnostics();
     }
 
-    private void requestOrOpenSmsPermissions() {
-        boolean receiveGranted =
-                checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
-        boolean sendGranted =
-                checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
-        boolean phoneStateGranted =
-                checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
-        boolean phoneNumberGranted =
-                Build.VERSION.SDK_INT < Build.VERSION_CODES.O
-                        || checkSelfPermission(Manifest.permission.READ_PHONE_NUMBERS) == PackageManager.PERMISSION_GRANTED;
+    private boolean granted(String permission) {
+        return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+    }
 
-        if (receiveGranted && sendGranted && phoneStateGranted && phoneNumberGranted) {
+    private boolean smsPermissionsGranted() {
+        boolean phoneNumber = Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                || granted(Manifest.permission.READ_PHONE_NUMBERS);
+
+        return granted(Manifest.permission.RECEIVE_SMS)
+                && granted(Manifest.permission.SEND_SMS)
+                && granted(Manifest.permission.READ_PHONE_STATE)
+                && phoneNumber;
+    }
+
+    private boolean locationGranted() {
+        return granted(Manifest.permission.ACCESS_FINE_LOCATION)
+                || granted(Manifest.permission.ACCESS_COARSE_LOCATION);
+    }
+
+    private boolean backgroundLocationGranted() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
+    }
+
+    private void requestOrOpenPermissions() {
+        // First finish SMS/phone permissions.
+        if (!smsPermissionsGranted()) {
+            SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+            boolean requestedBefore = prefs.getBoolean("permissions_requested", false);
+
+            boolean receive = granted(Manifest.permission.RECEIVE_SMS);
+            boolean send = granted(Manifest.permission.SEND_SMS);
+
+            if (requestedBefore && !receive && !send) {
+                openAppSettings();
+                return;
+            }
+
+            prefs.edit().putBoolean("permissions_requested", true).apply();
+
+            try {
+                requestPermissions(
+                        new String[] {
+                                Manifest.permission.RECEIVE_SMS,
+                                Manifest.permission.SEND_SMS,
+                                Manifest.permission.READ_PHONE_STATE,
+                                Manifest.permission.READ_PHONE_NUMBERS
+                        },
+                        SMS_PERMISSION_REQUEST
+                );
+            } catch (Exception e) {
+                openAppSettings();
+            }
+            return;
+        }
+
+        // SMS permissions are really granted, so now handle location.
+        requestLocationPermission();
+        refreshDiagnostics();
+    }
+
+    private void requestLocationPermission() {
+        if (locationGranted()) {
             refreshDiagnostics();
             return;
         }
-
-        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        boolean requestedBefore = prefs.getBoolean("permissions_requested", false);
-
-        if (requestedBefore && !receiveGranted && !sendGranted) {
-            openAppSettings();
-            return;
-        }
-
-        prefs.edit().putBoolean("permissions_requested", true).apply();
 
         try {
             requestPermissions(
-                    new String[]{
-                            Manifest.permission.RECEIVE_SMS,
-                            Manifest.permission.SEND_SMS,
-                            Manifest.permission.READ_PHONE_STATE,
-                            Manifest.permission.READ_PHONE_NUMBERS
-                    },
-                    SMS_PERMISSION_REQUEST
-            );
-        } catch (Exception e) {
-            openAppSettings();
-        }
-    }
-
-    private void requestLocationPermissions() {
-        boolean fineGranted =
-                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        boolean coarseGranted =
-                checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-
-        if (!fineGranted && !coarseGranted) {
-            requestPermissions(
-                    new String[]{
+                    new String[] {
                             Manifest.permission.ACCESS_FINE_LOCATION,
                             Manifest.permission.ACCESS_COARSE_LOCATION
                     },
                     LOCATION_PERMISSION_REQUEST
             );
+        } catch (Exception e) {
+            openAppSettings();
         }
     }
 
@@ -165,35 +175,36 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(
             int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        // Always read Android's CURRENT permission state after the dialog closes.
         refreshDiagnostics();
 
         if (requestCode == SMS_PERMISSION_REQUEST) {
-            boolean receiveGranted =
-                    checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
-            boolean sendGranted =
-                    checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
-            boolean phoneStateGranted =
-                    checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
+            if (smsPermissionsGranted()) {
+                Toast.makeText(
+                        this,
+                        "SMS/phone permissions granted ✓",
+                        Toast.LENGTH_SHORT
+                ).show();
 
-            Toast.makeText(
-                    this,
-                    receiveGranted && sendGranted && phoneStateGranted
-                            ? "SMS/phone permissions granted ✓"
-                            : "Some SMS/phone permissions are still not granted.",
-                    Toast.LENGTH_LONG
-            ).show();
+                // Only now ask for location.
+                requestLocationPermission();
+            } else {
+                Toast.makeText(
+                        this,
+                        "Some SMS/phone permissions are still restricted.",
+                        Toast.LENGTH_LONG
+                ).show();
+            }
         } else if (requestCode == LOCATION_PERMISSION_REQUEST) {
-            boolean locationGranted =
-                    checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                            || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-
             Toast.makeText(
                     this,
-                    locationGranted
+                    locationGranted()
                             ? "Location permission granted ✓"
-                            : "Location permission is required for GPS.",
-                    Toast.LENGTH_LONG
+                            : "Location permission is still not granted.",
+                    Toast.LENGTH_SHORT
             ).show();
+            refreshDiagnostics();
         }
     }
 
@@ -208,60 +219,66 @@ public class MainActivity extends Activity {
     private void refreshDiagnostics() {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
 
-        boolean receiveGranted =
-                checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
-        boolean sendGranted =
-                checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
-        boolean phoneStateGranted =
-                checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED;
-        boolean locationGranted =
-                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                        || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        boolean backgroundLocationGranted =
-                Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
-                        || checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean receive = granted(Manifest.permission.RECEIVE_SMS);
+        boolean send = granted(Manifest.permission.SEND_SMS);
+        boolean phoneState = granted(Manifest.permission.READ_PHONE_STATE);
+        boolean phoneNumber = Build.VERSION.SDK_INT < Build.VERSION_CODES.O
+                || granted(Manifest.permission.READ_PHONE_NUMBERS);
+        boolean location = locationGranted();
+        boolean background = backgroundLocationGranted();
 
         String savedPin = prefs.getString("security_pin", "");
-        String trustedNumber = prefs.getString("trusted_number", "").trim();
         String lastEvent = prefs.getString(
                 "last_event",
                 "No SMS has reached SMS Guard yet."
         );
+
         lastEventText.setText("LAST EVENT: " + lastEvent);
 
-        setStatus(securityPinStatus, savedPin.isEmpty(), "CONFIGURED", "NOT CONFIGURED");
-        setStatus(receiveSmsStatus, receiveGranted, "GRANTED", "NOT GRANTED");
-        setStatus(sendSmsStatus, sendGranted, "GRANTED", "NOT GRANTED");
-        setStatus(phoneStateStatus, phoneStateGranted, "GRANTED", "NOT GRANTED");
-        setStatus(locationStatus, locationGranted, "GRANTED", "NOT GRANTED");
         setStatus(
-                backgroundLocationStatus,
-                backgroundLocationGranted,
-                "GRANTED",
-                locationGranted ? "ALLOW IN SETTINGS" : "WAITING FOR LOCATION"
+                securityPinStatus,
+                !savedPin.isEmpty(),
+                "CONFIGURED",
+                "NOT CONFIGURED"
         );
+        setStatus(receiveSmsStatus, receive, "GRANTED", "NOT GRANTED");
+        setStatus(sendSmsStatus, send, "GRANTED", "NOT GRANTED");
+        setStatus(phoneStateStatus, phoneState, "GRANTED", "NOT GRANTED");
+        setStatus(locationStatus, location, "GRANTED", "NOT GRANTED");
 
-        diagnostic.setText(
-                "RECEIVE_SMS: " + (receiveGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
-                "\nSEND_SMS: " + (sendGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
-                "\nREAD_PHONE_STATE: " + (phoneStateGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
-                "\nTrusted alert number: " + (trustedNumber.isEmpty() ? "NOT SET ✗" : "SET ✓") +
-                "\nLocation: " + (locationGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
-                "\nBackground location: " + (backgroundLocationGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
-                "\n\nBackground receiver: READY ✓" +
-                "\nSMS_RECEIVED is handled by SmsReceiver." +
-                "\nSIM_STATE_CHANGED is handled by SimChangeReceiver." +
-                "\n\nLast event:\n" + lastEvent
-        );
+        // Android 10+ treats background location separately.
+        // If foreground location is granted but background is not,
+        // say exactly what is needed instead of pretending it is denied.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                && location
+                && !background) {
+            backgroundLocationStatus.setText("⚠ ALLOW IN SETTINGS");
+            backgroundLocationStatus.setTextColor(0xFFFFC107);
+        } else {
+            setStatus(
+                    backgroundLocationStatus,
+                    background,
+                    "GRANTED",
+                    "NOT GRANTED"
+            );
+        }
+
+        // phoneNumber is intentionally not shown as a separate row yet,
+        // but it is checked as part of the permission flow.
     }
 
-    private void setStatus(TextView view, boolean notConfigured, String good, String bad) {
-        if (notConfigured) {
-            view.setText("✗ " + bad);
-            view.setTextColor(0xFF888888);
-        } else {
+    private void setStatus(
+            TextView view,
+            boolean granted,
+            String good,
+            String bad) {
+
+        if (granted) {
             view.setText("✓ " + good);
             view.setTextColor(0xFF00E676);
+        } else {
+            view.setText("✗ " + bad);
+            view.setTextColor(0xFFFF5252);
         }
     }
 }
