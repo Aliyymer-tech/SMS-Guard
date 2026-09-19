@@ -75,7 +75,6 @@ public class MainActivity extends Activity {
                 prefs.edit().putString("trusted_number", number).apply();
             }
 
-            status.setText("Settings saved ✓");
             Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show();
             SimChangeReceiver.checkAndInitialize(this);
             refreshDiagnostics();
@@ -96,6 +95,14 @@ public class MainActivity extends Activity {
         SimChangeReceiver.checkAndInitialize(this);
     }
 
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            refreshDiagnostics();
+        }
+    }
+
     private void requestOrOpenSmsPermissions() {
         boolean receiveGranted =
                 checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
@@ -111,6 +118,16 @@ public class MainActivity extends Activity {
             refreshDiagnostics();
             return;
         }
+
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        boolean requestedBefore = prefs.getBoolean("permissions_requested", false);
+
+        if (requestedBefore && !receiveGranted && !sendGranted) {
+            openAppSettings();
+            return;
+        }
+
+        prefs.edit().putBoolean("permissions_requested", true).apply();
 
         try {
             requestPermissions(
@@ -162,7 +179,7 @@ public class MainActivity extends Activity {
                     this,
                     receiveGranted && sendGranted && phoneStateGranted
                             ? "SMS/phone permissions granted ✓"
-                            : "SMS/phone permissions are still required.",
+                            : "Some SMS/phone permissions are still not granted.",
                     Toast.LENGTH_LONG
             ).show();
         } else if (requestCode == LOCATION_PERMISSION_REQUEST) {
@@ -217,7 +234,12 @@ public class MainActivity extends Activity {
         setStatus(sendSmsStatus, sendGranted, "GRANTED", "NOT GRANTED");
         setStatus(phoneStateStatus, phoneStateGranted, "GRANTED", "NOT GRANTED");
         setStatus(locationStatus, locationGranted, "GRANTED", "NOT GRANTED");
-        setStatus(backgroundLocationStatus, backgroundLocationGranted, "GRANTED", "NOT GRANTED");
+        setStatus(
+                backgroundLocationStatus,
+                backgroundLocationGranted,
+                "GRANTED",
+                locationGranted ? "ALLOW IN SETTINGS" : "WAITING FOR LOCATION"
+        );
 
         diagnostic.setText(
                 "RECEIVE_SMS: " + (receiveGranted ? "GRANTED ✓" : "NOT GRANTED ✗") +
