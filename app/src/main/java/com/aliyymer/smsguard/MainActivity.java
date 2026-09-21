@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
 
         // Only start one runtime permission flow at a time.
         requestOrOpenPermissions();
+        startLocationMonitorIfAllowed();
         SimChangeReceiver.checkAndInitialize(this);
         refreshDiagnostics();
     }
@@ -82,7 +83,22 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshDiagnostics();
+        startLocationMonitorIfAllowed();
         SimChangeReceiver.checkAndInitialize(this);
+    }
+
+    private void startLocationMonitorIfAllowed() {
+        if (!locationGranted()) return;
+
+        try {
+            Intent intent = new Intent(this, LocationMonitorService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent);
+            } else {
+                startService(intent);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -189,6 +205,7 @@ public class MainActivity extends Activity {
 
                 // Only now ask for location.
                 requestLocationPermission();
+                startLocationMonitorIfAllowed();
             } else {
                 Toast.makeText(
                         this,
@@ -205,6 +222,7 @@ public class MainActivity extends Activity {
                     Toast.LENGTH_SHORT
             ).show();
             refreshDiagnostics();
+            startLocationMonitorIfAllowed();
         }
     }
 
