@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
         EditText pinInput = findViewById(R.id.pin_input);
         EditText trustedNumberInput = findViewById(R.id.trusted_number_input);
         Button saveSettings = findViewById(R.id.save_settings);
+        Button saveAlertNumber = findViewById(R.id.save_alert_number);
         Button permissionButton = findViewById(R.id.sms_permissions);
 
         securityPinStatus = findViewById(R.id.status_security_pin);
@@ -46,26 +47,35 @@ public class MainActivity extends Activity {
 
         saveSettings.setOnClickListener(v -> {
             String pin = pinInput.getText().toString().trim();
+
+            if (pin.isEmpty()) {
+                pinInput.setError("Enter a PIN");
+                return;
+            }
+
+            if (!pin.matches("\\d{4,}")) {
+                pinInput.setError("Use at least 4 digits");
+                return;
+            }
+
+            prefs.edit().putString("security_pin", pin).apply();
+            pinInput.setText("");
+
+            Toast.makeText(this, "Security PIN saved ✓", Toast.LENGTH_SHORT).show();
+            refreshDiagnostics();
+        });
+
+        saveAlertNumber.setOnClickListener(v -> {
             String number = trustedNumberInput.getText().toString().trim();
 
-            if (!pin.isEmpty()) {
-                if (!pin.matches("\\d{4,}")) {
-                    pinInput.setError("Use at least 4 digits");
-                    return;
-                }
-                prefs.edit().putString("security_pin", pin).apply();
-                pinInput.setText("");
+            if (number.length() < 5) {
+                trustedNumberInput.setError("Enter a valid phone number");
+                return;
             }
 
-            if (!number.isEmpty()) {
-                if (number.length() < 5) {
-                    trustedNumberInput.setError("Enter a valid phone number");
-                    return;
-                }
-                prefs.edit().putString("trusted_number", number).apply();
-            }
+            prefs.edit().putString("trusted_number", number).apply();
 
-            Toast.makeText(this, "Settings saved", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Trusted alert number saved ✓", Toast.LENGTH_SHORT).show();
             SimChangeReceiver.checkAndInitialize(this);
             refreshDiagnostics();
         });
