@@ -21,7 +21,7 @@ public class MainActivity extends Activity {
 
     private TextView securityPinStatus, receiveSmsStatus, sendSmsStatus;
     private TextView phoneStateStatus, locationStatus, backgroundLocationStatus;
-    private TextView lastEventText;
+    private TextView trustedNumberStatus, lastEventText;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
         phoneStateStatus = findViewById(R.id.status_phone_state);
         locationStatus = findViewById(R.id.status_location);
         backgroundLocationStatus = findViewById(R.id.status_bg_location);
+        trustedNumberStatus = findViewById(R.id.status_trusted_number);
         lastEventText = findViewById(R.id.last_event_text);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -263,31 +264,58 @@ public class MainActivity extends Activity {
 
         lastEventText.setText("LAST EVENT: " + lastEvent);
 
-        setStatus(
+        setStatusLine(
                 securityPinStatus,
                 !savedPin.isEmpty(),
-                "CONFIGURED",
-                "NOT CONFIGURED"
+                "Security PIN is configured ✓",
+                "Security PIN is not configured ✗"
         );
-        setStatus(receiveSmsStatus, receive, "GRANTED", "NOT GRANTED");
-        setStatus(sendSmsStatus, send, "GRANTED", "NOT GRANTED");
-        setStatus(phoneStateStatus, phoneState, "GRANTED", "NOT GRANTED");
-        setStatus(locationStatus, location, "GRANTED", "NOT GRANTED");
+        setStatusLine(
+                receiveSmsStatus,
+                receive,
+                "RECEIVE_SMS: GRANTED ✓",
+                "RECEIVE_SMS: NOT GRANTED ✗"
+        );
+        setStatusLine(
+                sendSmsStatus,
+                send,
+                "SEND_SMS: GRANTED ✓",
+                "SEND_SMS: NOT GRANTED ✗"
+        );
+        setStatusLine(
+                phoneStateStatus,
+                phoneState,
+                "READ_PHONE_STATE: GRANTED ✓",
+                "READ_PHONE_STATE: NOT GRANTED ✗"
+        );
+
+        String trustedNumber = prefs.getString("trusted_number", "");
+        setStatusLine(
+                trustedNumberStatus,
+                !trustedNumber.isEmpty(),
+                "Trusted alert number: SET ✓",
+                "Trusted alert number: NOT SET ✗"
+        );
+
+        setStatusLine(
+                locationStatus,
+                location,
+                "Location: GRANTED ✓",
+                "Location: NOT GRANTED ✗"
+        );
 
         // Android 10+ treats background location separately.
-        // If foreground location is granted but background is not,
-        // say exactly what is needed instead of pretending it is denied.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
                 && location
                 && !background) {
-            backgroundLocationStatus.setText("⚠ ALLOW IN SETTINGS");
+            backgroundLocationStatus.setText("Background location: ALLOW IN SETTINGS");
             backgroundLocationStatus.setTextColor(0xFFFFC107);
         } else {
-            setStatus(
+            setStatusLine(
                     backgroundLocationStatus,
                     background,
-                    "GRANTED",
-                    "NOT GRANTED"
+                    "Background location: GRANTED ✓",
+                    "Background location: NOT GRANTED ✗"
             );
         }
 
@@ -295,18 +323,13 @@ public class MainActivity extends Activity {
         // but it is checked as part of the permission flow.
     }
 
-    private void setStatus(
+    private void setStatusLine(
             TextView view,
             boolean granted,
             String good,
             String bad) {
 
-        if (granted) {
-            view.setText("✓ " + good);
-            view.setTextColor(0xFF00E676);
-        } else {
-            view.setText("✗ " + bad);
-            view.setTextColor(0xFFFF5252);
-        }
+        view.setText(granted ? good : bad);
+        view.setTextColor(granted ? 0xFFD8DBE6 : 0xFFFF6B6B);
     }
 }
