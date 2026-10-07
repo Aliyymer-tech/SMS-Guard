@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="28dp"
+    android:background="#090F1D">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="SMS GUARD"
+        android:textColor="#00E676"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:letterSpacing="0.12" />
+
+    <TextView
+        android:id="@+id/security_alert_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="30dp"
+        android:gravity="center"
+        android:text="🛡 PHONE PROTECTED"
+        android:textColor="#FFFFFF"
+        android:textSize="34sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/security_alert_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dp"
+        android:gravity="center"
+        android:text="This phone is protected."
+        android:textColor="#E5E8F0"
+        android:textSize="24sp" />
+
+    <Button
+        android:id="@+id/security_alert_close"
+        android:layout_width="match_parent"
+        android:layout_height="62dp"
+        android:layout_marginTop="42dp"
+        android:text="CLOSE"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:textColor="#151515"
+        android:background="@drawable/bg_sms_guard_button"
+        android:stateListAnimator="@null" />
+
+</LinearLayout>
