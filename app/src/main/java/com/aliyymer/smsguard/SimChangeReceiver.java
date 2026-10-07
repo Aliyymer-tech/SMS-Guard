@@ -18,6 +18,15 @@ public class SimChangeReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (!ACTION_SIM_STATE.equals(intent.getAction())) return;
+
+        String state = intent.getStringExtra("ss");
+        if (state != null
+                && !"ABSENT".equalsIgnoreCase(state)
+                && !"LOADED".equalsIgnoreCase(state)
+                && !"READY".equalsIgnoreCase(state)) {
+            return;
+        }
+
         checkAndInitialize(context);
     }
 
