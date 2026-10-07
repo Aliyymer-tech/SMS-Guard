@@ -77,6 +77,17 @@ public class SecurityAlertActivity extends Activity {
         );
     }
 
+    public static void showSimRemovalNotification(Context context, String message) {
+        postNotification(
+                context,
+                ALERT_CHANNEL,
+                2003,
+                "SMS Guard • SIM Removed",
+                message,
+                false
+        );
+    }
+
     public static void showAlarmNotification(Context context, String message) {
         postNotification(
                 context,
