@@ -16,7 +16,7 @@ import android.os.IBinder;
 public class LocationMonitorService extends Service {
     private static final String CHANNEL_ID = "sms_guard_location";
     private static final int NOTIFICATION_ID = 1001;
-    private static final long LOCATION_INTERVAL_MS = 5 * 60 * 1000L;
+    private static final long LOCATION_INTERVAL_MS = 10 * 60 * 1000L;
 
     private LocationManager locationManager;
 
