@@ -239,8 +239,11 @@ public class MainActivity extends Activity {
             return;
         }
 
-        requestLocationPermission();
-        requestNotificationPermission();
+        if (!locationGranted()) {
+            requestLocationPermission();
+        } else {
+            requestNotificationPermission();
+        }
         refreshDiagnostics();
     }
 
@@ -292,9 +295,12 @@ public class MainActivity extends Activity {
                         Toast.LENGTH_SHORT
                 ).show();
 
-                requestLocationPermission();
-                requestNotificationPermission();
-                startLocationMonitorIfAllowed();
+                if (locationGranted()) {
+                    requestNotificationPermission();
+                    startLocationMonitorIfAllowed();
+                } else {
+                    requestLocationPermission();
+                }
             } else {
                 Toast.makeText(
                         this,
