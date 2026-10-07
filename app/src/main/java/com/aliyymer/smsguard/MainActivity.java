@@ -11,17 +11,19 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private static final int SMS_PERMISSION_REQUEST = 100;
     private static final int LOCATION_PERMISSION_REQUEST = 101;
+    private static final int NOTIFICATION_PERMISSION_REQUEST = 102;
     private static final String PREFS = "sms_guard";
 
     private TextView securityPinStatus, receiveSmsStatus, sendSmsStatus;
     private TextView phoneStateStatus, locationStatus, backgroundLocationStatus;
-    private TextView trustedNumberStatus, lastEventText;
+    private TextView trustedNumberStatus, lastEventText, securityFeaturesStatus;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,6 +36,12 @@ public class MainActivity extends Activity {
         Button saveAlertNumber = findViewById(R.id.save_alert_number);
         Button permissionButton = findViewById(R.id.sms_permissions);
 
+        Switch locationMonitorToggle = findViewById(R.id.location_monitor_toggle);
+        Switch simRemovalToggle = findViewById(R.id.sim_removal_toggle);
+        Switch antiTheftToggle = findViewById(R.id.anti_theft_toggle);
+        EditText antiTheftMessage = findViewById(R.id.anti_theft_message);
+        Button saveSecurityFeatures = findViewById(R.id.save_security_features);
+
         securityPinStatus = findViewById(R.id.status_security_pin);
         receiveSmsStatus = findViewById(R.id.status_receive_sms);
         sendSmsStatus = findViewById(R.id.status_send_sms);
@@ -42,9 +50,22 @@ public class MainActivity extends Activity {
         backgroundLocationStatus = findViewById(R.id.status_bg_location);
         trustedNumberStatus = findViewById(R.id.status_trusted_number);
         lastEventText = findViewById(R.id.last_event_text);
+        securityFeaturesStatus = findViewById(R.id.status_security_features);
 
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+
         trustedNumberInput.setText(prefs.getString("trusted_number", ""));
+        locationMonitorToggle.setChecked(
+                prefs.getBoolean("location_monitor_enabled", true));
+        simRemovalToggle.setChecked(
+                prefs.getBoolean("sim_removal_alert_enabled", true));
+        antiTheftToggle.setChecked(
+                prefs.getBoolean("anti_theft_enabled", true));
+        antiTheftMessage.setText(
+                prefs.getString(
+                        "anti_theft_message",
+                        "THIS PHONE IS PROTECTED.\nPlease return this phone to its owner."
+                ));
 
         saveSettings.setOnClickListener(v -> {
             String pin = pinInput.getText().toString().trim();
@@ -76,14 +97,48 @@ public class MainActivity extends Activity {
 
             prefs.edit().putString("trusted_number", number).apply();
 
-            Toast.makeText(this, "Trusted alert number saved ✓", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this,
+                    "Trusted alert number saved ✓",
+                    Toast.LENGTH_SHORT).show();
+
+            SimChangeReceiver.checkAndInitialize(this);
+            refreshDiagnostics();
+        });
+
+        saveSecurityFeatures.setOnClickListener(v -> {
+            prefs.edit()
+                    .putBoolean(
+                            "location_monitor_enabled",
+                            locationMonitorToggle.isChecked())
+                    .putBoolean(
+                            "sim_removal_alert_enabled",
+                            simRemovalToggle.isChecked())
+                    .putBoolean(
+                            "anti_theft_enabled",
+                            antiTheftToggle.isChecked())
+                    .putString(
+                            "anti_theft_message",
+                            antiTheftMessage.getText().toString().trim())
+                    .apply();
+
+            if (locationMonitorToggle.isChecked()) {
+                startLocationMonitorIfAllowed();
+            } else {
+                stopService(new Intent(this, LocationMonitorService.class));
+            }
+
+            Toast.makeText(
+                    this,
+                    "Security settings saved ✓",
+                    Toast.LENGTH_SHORT
+            ).show();
+
             SimChangeReceiver.checkAndInitialize(this);
             refreshDiagnostics();
         });
 
         permissionButton.setOnClickListener(v -> requestOrOpenPermissions());
 
-        // Only start one runtime permission flow at a time.
         requestOrOpenPermissions();
         startLocationMonitorIfAllowed();
         SimChangeReceiver.checkAndInitialize(this);
@@ -99,6 +154,8 @@ public class MainActivity extends Activity {
     }
 
     private void startLocationMonitorIfAllowed() {
+        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (!prefs.getBoolean("location_monitor_enabled", true)) return;
         if (!locationGranted()) return;
 
         try {
@@ -119,7 +176,8 @@ public class MainActivity extends Activity {
     }
 
     private boolean granted(String permission) {
-        return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+        return checkSelfPermission(permission)
+                == PackageManager.PERMISSION_GRANTED;
     }
 
     private boolean smsPermissionsGranted() {
@@ -142,11 +200,16 @@ public class MainActivity extends Activity {
                 || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
     }
 
+    private boolean notificationGranted() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                || granted(Manifest.permission.POST_NOTIFICATIONS);
+    }
+
     private void requestOrOpenPermissions() {
-        // First finish SMS/phone permissions.
         if (!smsPermissionsGranted()) {
             SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-            boolean requestedBefore = prefs.getBoolean("permissions_requested", false);
+            boolean requestedBefore =
+                    prefs.getBoolean("permissions_requested", false);
 
             boolean receive = granted(Manifest.permission.RECEIVE_SMS);
             boolean send = granted(Manifest.permission.SEND_SMS);
@@ -156,7 +219,9 @@ public class MainActivity extends Activity {
                 return;
             }
 
-            prefs.edit().putBoolean("permissions_requested", true).apply();
+            prefs.edit()
+                    .putBoolean("permissions_requested", true)
+                    .apply();
 
             try {
                 requestPermissions(
@@ -174,8 +239,8 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // SMS permissions are really granted, so now handle location.
         requestLocationPermission();
+        requestNotificationPermission();
         refreshDiagnostics();
     }
 
@@ -198,12 +263,25 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
+        if (notificationGranted()) return;
+
+        try {
+            requestPermissions(
+                    new String[] { Manifest.permission.POST_NOTIFICATIONS },
+                    NOTIFICATION_PERMISSION_REQUEST
+            );
+        } catch (Exception ignored) {
+        }
+    }
+
     @Override
     public void onRequestPermissionsResult(
             int requestCode, String[] permissions, int[] grantResults) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        super.onRequestPermissionsResult(
+                requestCode, permissions, grantResults);
 
-        // Always read Android's CURRENT permission state after the dialog closes.
         refreshDiagnostics();
 
         if (requestCode == SMS_PERMISSION_REQUEST) {
@@ -214,8 +292,8 @@ public class MainActivity extends Activity {
                         Toast.LENGTH_SHORT
                 ).show();
 
-                // Only now ask for location.
                 requestLocationPermission();
+                requestNotificationPermission();
                 startLocationMonitorIfAllowed();
             } else {
                 Toast.makeText(
@@ -232,6 +310,8 @@ public class MainActivity extends Activity {
                             : "Location permission is still not granted.",
                     Toast.LENGTH_SHORT
             ).show();
+
+            requestNotificationPermission();
             refreshDiagnostics();
             startLocationMonitorIfAllowed();
         }
@@ -246,13 +326,12 @@ public class MainActivity extends Activity {
     }
 
     private void refreshDiagnostics() {
-        SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        SharedPreferences prefs =
+                getSharedPreferences(PREFS, MODE_PRIVATE);
 
         boolean receive = granted(Manifest.permission.RECEIVE_SMS);
         boolean send = granted(Manifest.permission.SEND_SMS);
         boolean phoneState = granted(Manifest.permission.READ_PHONE_STATE);
-        boolean phoneNumber = Build.VERSION.SDK_INT < Build.VERSION_CODES.O
-                || granted(Manifest.permission.READ_PHONE_NUMBERS);
         boolean location = locationGranted();
         boolean background = backgroundLocationGranted();
 
@@ -304,11 +383,11 @@ public class MainActivity extends Activity {
                 "Location: NOT GRANTED ✗"
         );
 
-        // Android 10+ treats background location separately.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
                 && location
                 && !background) {
-            backgroundLocationStatus.setText("Background location: ALLOW IN SETTINGS");
+            backgroundLocationStatus.setText(
+                    "Background location: ALLOW IN SETTINGS");
             backgroundLocationStatus.setTextColor(0xFFFFC107);
         } else {
             setStatusLine(
@@ -319,8 +398,28 @@ public class MainActivity extends Activity {
             );
         }
 
-        // phoneNumber is intentionally not shown as a separate row yet,
-        // but it is checked as part of the permission flow.
+        boolean locationMonitor =
+                prefs.getBoolean("location_monitor_enabled", true);
+        boolean simAlert =
+                prefs.getBoolean("sim_removal_alert_enabled", true);
+        boolean antiTheft =
+                prefs.getBoolean("anti_theft_enabled", true);
+
+        securityFeaturesStatus.setText(
+                "Location monitor: "
+                        + (locationMonitor ? "10 minutes ✓" : "OFF")
+                        + "\nSIM removal notification: "
+                        + (simAlert ? "ON ✓" : "OFF")
+                        + "\nAnti-theft alert: "
+                        + (antiTheft ? "ON ✓" : "OFF")
+                        + "\nRemote commands: STATUS • LOCATION • ALERT • ALARM • LOST • FOUND"
+        );
+
+        if (notificationGranted()) {
+            securityFeaturesStatus.setTextColor(0xFFD8DBE6);
+        } else {
+            securityFeaturesStatus.setTextColor(0xFFFFC107);
+        }
     }
 
     private void setStatusLine(
@@ -330,6 +429,8 @@ public class MainActivity extends Activity {
             String bad) {
 
         view.setText(granted ? good : bad);
-        view.setTextColor(granted ? 0xFFD8DBE6 : 0xFFFF6B6B);
+        view.setTextColor(
+                granted ? 0xFFD8DBE6 : 0xFFFF6B6B
+        );
     }
 }
