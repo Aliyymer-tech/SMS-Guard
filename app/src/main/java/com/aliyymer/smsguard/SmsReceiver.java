@@ -42,30 +42,87 @@ public class SmsReceiver extends BroadcastReceiver {
         }
 
         String[] parts = bodyBuilder.toString().trim().split("\\s+");
-        if (parts.length != 2 || !"STATUS".equalsIgnoreCase(parts[0])) {
+        if (parts.length != 2) {
             saveEvent(prefs, "SMS received, but command was not recognized.");
             return;
         }
 
+        String command = parts[0].toUpperCase(java.util.Locale.US);
         String pin = prefs.getString("security_pin", "");
+
         if (pin.isEmpty()) {
-            saveEvent(prefs, "STATUS received, but no security PIN is configured.");
+            saveEvent(prefs, command + " received, but no security PIN is configured.");
             return;
         }
 
         if (!pin.equals(parts[1])) {
-            saveEvent(prefs, "STATUS received, but PIN was incorrect.");
+            saveEvent(prefs, command + " received, but PIN was incorrect.");
             return;
         }
 
         String sender = messages[0].getOriginatingAddress();
         if (sender == null || sender.isEmpty()) {
-            saveEvent(prefs, "STATUS accepted, but sender number was unavailable.");
+            saveEvent(prefs, command + " accepted, but sender number was unavailable.");
             return;
         }
 
-        String reply = buildStatusReply(context);
-        sendReply(context, intent, prefs, sender, reply);
+        switch (command) {
+            case "STATUS":
+                sendReply(context, intent, prefs, sender, buildStatusReply(context));
+                break;
+
+            case "LOCATION":
+                sendReply(context, intent, prefs, sender, buildLocationReply(context));
+                break;
+
+            case "ALERT":
+                if (prefs.getBoolean("anti_theft_enabled", true)) {
+                    String message = prefs.getString(
+                            "anti_theft_message",
+                            "THIS PHONE IS PROTECTED.\nPlease return this phone to its owner."
+                    );
+                    SecurityAlertActivity.showAntiTheftNotification(context, message);
+                    saveEvent(prefs, "ANTI-THEFT ALERT triggered ✓");
+                    sendReply(context, intent, prefs, sender,
+                            "SMS Guard: Anti-theft alert activated.");
+                } else {
+                    saveEvent(prefs, "ALERT ignored because Anti-Theft Alert is OFF.");
+                }
+                break;
+
+            case "ALARM":
+                SecurityAlertActivity.showAlarmNotification(
+                        context,
+                        "Remote alarm activated by SMS Guard."
+                );
+                saveEvent(prefs, "REMOTE ALARM triggered ✓");
+                sendReply(context, intent, prefs, sender,
+                        "SMS Guard: Remote alarm activated.");
+                break;
+
+            case "LOST":
+                prefs.edit().putBoolean("lost_mode", true).apply();
+                String lostMessage = prefs.getString(
+                        "anti_theft_message",
+                        "THIS PHONE IS PROTECTED.\nPlease return this phone to its owner."
+                );
+                SecurityAlertActivity.showAntiTheftNotification(context, lostMessage);
+                saveEvent(prefs, "LOST MODE enabled ✓");
+                sendReply(context, intent, prefs, sender,
+                        "SMS Guard: LOST MODE enabled.");
+                break;
+
+            case "FOUND":
+                prefs.edit().putBoolean("lost_mode", false).apply();
+                saveEvent(prefs, "LOST MODE disabled ✓");
+                sendReply(context, intent, prefs, sender,
+                        "SMS Guard: LOST MODE disabled.");
+                break;
+
+            default:
+                saveEvent(prefs, "Unknown command received: " + command);
+                break;
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -81,7 +138,13 @@ public class SmsReceiver extends BroadcastReceiver {
                 .append(level >= 0 ? level + "%" : "Unknown");
         reply.append("\nDevice: Online");
 
-        Location location = getLastKnownLocation(context);
+        reply.append("\nLost mode: ")
+                .append(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                        .getBoolean("lost_mode", false) ? "ON" : "OFF");
+
+        Location location = getSavedLocation(context);
+        if (location == null) location = getLastKnownLocation(context);
+
         if (location != null) {
             String lat = String.format(
                     java.util.Locale.US, "%.6f", location.getLatitude());
@@ -104,6 +167,43 @@ public class SmsReceiver extends BroadcastReceiver {
         }
 
         return reply.toString();
+    }
+
+    private String buildLocationReply(Context context) {
+        Location location = getSavedLocation(context);
+        if (location == null) location = getLastKnownLocation(context);
+
+        if (location == null) return "SMS Guard LOCATION\nLocation: Unavailable";
+
+        String lat = String.format(
+                java.util.Locale.US, "%.6f", location.getLatitude());
+        String lon = String.format(
+                java.util.Locale.US, "%.6f", location.getLongitude());
+
+        return "SMS Guard LOCATION"
+                + "\nLat " + lat
+                + ", Lon " + lon
+                + "\nMaps: " + MAPS_BASE + lat + "%2C" + lon;
+    }
+
+    private Location getSavedLocation(Context context) {
+        SharedPreferences prefs =
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+
+        String latText = prefs.getString("last_location_lat", "");
+        String lonText = prefs.getString("last_location_lon", "");
+
+        if (latText.isEmpty() || lonText.isEmpty()) return null;
+
+        try {
+            Location location = new Location("SMS Guard");
+            location.setLatitude(Double.parseDouble(latText));
+            location.setLongitude(Double.parseDouble(lonText));
+            location.setTime(prefs.getLong("last_location_time", 0L));
+            return location;
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -151,7 +251,7 @@ public class SmsReceiver extends BroadcastReceiver {
         if (context.checkSelfPermission(Manifest.permission.SEND_SMS)
                 != PackageManager.PERMISSION_GRANTED) {
             saveEvent(prefs,
-                    "STATUS accepted, but Android blocked SMS sending. Grant SEND_SMS permission.");
+                    "Command accepted, but Android blocked SMS sending.");
             return;
         }
 
@@ -196,13 +296,13 @@ public class SmsReceiver extends BroadcastReceiver {
                     sender, null, messageParts, sentIntents, null);
 
             saveEvent(prefs,
-                    "STATUS accepted ✓ Reply requested; waiting for SMS send confirmation.");
+                    "Command accepted ✓ Reply requested; waiting for SMS send confirmation.");
         } catch (SecurityException e) {
             saveEvent(prefs,
-                    "STATUS accepted, but Android blocked SMS sending (SEND_SMS permission).");
+                    "Command accepted, but Android blocked SMS sending.");
         } catch (Exception e) {
             saveEvent(prefs,
-                    "STATUS accepted, but reply could not be sent: " +
+                    "Command accepted, but reply could not be sent: " +
                             e.getClass().getSimpleName());
         }
     }
