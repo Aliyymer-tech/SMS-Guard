@@ -17,88 +17,286 @@
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
             android:paddingTop="18dp"
-            android:paddingBottom="28dp">
+            android:paddingBottom="22dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="SMS Guard"
-                android:textColor="#F0F2F4"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Mobile Security Assistant"
-                android:textColor="#8B939C"
-                android:textSize="13sp" />
-
+            <!-- Header -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:orientation="vertical"
-                android:padding="16dp"
-                android:background="@drawable/bg_panel">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="SMS Guard"
+                        android:textColor="#F0F2F4"
+                        android:textSize="23sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Mobile Security Assistant"
+                        android:textColor="#7F8994"
+                        android:textSize="12sp" />
+                </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="[ SECURE ]"
-                    android:textColor="#00E676"
-                    android:textSize="12sp"
-                    android:typeface="monospace"
+                    android:background="@drawable/bg_status_green"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:paddingTop="5dp"
+                    android:paddingBottom="5dp"
+                    android:text="●  PROTECTED"
+                    android:textColor="#35D878"
+                    android:textSize="9sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Security Status -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_panel"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Security Status"
+                        android:textColor="#F0F2F4"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="ACTIVE"
+                        android:textColor="#35D878"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="11dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_status_icon"
+                        android:gravity="center"
+                        android:text="✓"
+                        android:textColor="#35D878"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="11dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Device Protected"
+                            android:textColor="#E8EDF2"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="SMS monitoring is active"
+                            android:textColor="#7F8994"
+                            android:textSize="10sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- System -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="11dp"
+                android:background="@drawable/bg_panel"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="System"
+                    android:textColor="#F0F2F4"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="9dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/status_receive_sms"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_status_item"
+                        android:gravity="center_vertical"
+                        android:paddingStart="10dp"
+                        android:text="SMS     ✓"
+                        android:textColor="#35D878"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Space
+                        android:layout_width="7dp"
+                        android:layout_height="1dp" />
+
+                    <TextView
+                        android:id="@+id/status_location"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_status_item"
+                        android:gravity="center_vertical"
+                        android:paddingStart="10dp"
+                        android:text="Location     ✓"
+                        android:textColor="#35D878"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_status_item"
+                        android:gravity="center_vertical"
+                        android:paddingStart="10dp"
+                        android:text="SIM Protection     ✓"
+                        android:textColor="#35D878"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Space
+                        android:layout_width="7dp"
+                        android:layout_height="1dp" />
+
+                    <TextView
+                        android:id="@+id/status_security_features"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_status_item"
+                        android:gravity="center_vertical"
+                        android:paddingStart="10dp"
+                        android:maxLines="1"
+                        android:ellipsize="end"
+                        android:text="Monitor     10 MIN"
+                        android:textColor="#35D878"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Protection -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="11dp"
+                android:background="@drawable/bg_panel"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Protection"
+                    android:textColor="#F0F2F4"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="10dp"
                     android:text="Security PIN"
-                    android:textColor="#DDE1E5"
-                    android:textSize="14sp" />
+                    android:textColor="#8B949E"
+                    android:textSize="10sp" />
 
                 <EditText
                     android:id="@+id/pin_input"
                     android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="7dp"
+                    android:layout_height="39dp"
+                    android:layout_marginTop="5dp"
                     android:background="@drawable/bg_input"
-                    android:hint="Enter 4+ digit PIN"
+                    android:hint="Enter PIN"
                     android:inputType="numberPassword"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:textColor="#F0F2F4"
-                    android:textColorHint="#6F7882"
-                    android:textSize="14sp" />
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:textColor="#E8EDF2"
+                    android:textColorHint="#606A74"
+                    android:textSize="12sp" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="Trusted Alert Number"
-                    android:textColor="#DDE1E5"
-                    android:textSize="14sp" />
+                    android:layout_marginTop="9dp"
+                    android:text="Trusted Number"
+                    android:textColor="#8B949E"
+                    android:textSize="10sp" />
 
                 <EditText
                     android:id="@+id/trusted_number_input"
                     android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="7dp"
+                    android:layout_height="39dp"
+                    android:layout_marginTop="5dp"
                     android:background="@drawable/bg_input"
+                    android:hint="+251 ..."
                     android:inputType="phone"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="12dp"
-                    android:textColor="#F0F2F4"
-                    android:textColorHint="#6F7882"
-                    android:textSize="14sp" />
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:textColor="#E8EDF2"
+                    android:textColorHint="#606A74"
+                    android:textSize="12sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="12dp"
+                    android:layout_height="39dp"
+                    android:layout_marginTop="9dp"
                     android:orientation="horizontal">
 
                     <Button
@@ -109,13 +307,13 @@
                         android:background="@drawable/bg_button_green"
                         android:text="Save Settings"
                         android:textAllCaps="false"
-                        android:textColor="#08110B"
-                        android:textSize="13sp"
+                        android:textColor="#071009"
+                        android:textSize="11sp"
                         android:textStyle="bold"
                         android:stateListAnimator="@null" />
 
                     <Space
-                        android:layout_width="8dp"
+                        android:layout_width="7dp"
                         android:layout_height="1dp" />
 
                     <Button
@@ -126,317 +324,272 @@
                         android:background="@drawable/bg_button_secondary"
                         android:text="Save Number"
                         android:textAllCaps="false"
-                        android:textColor="#DDE1E5"
-                        android:textSize="13sp"
+                        android:textColor="#C9D0D6"
+                        android:textSize="11sp"
                         android:stateListAnimator="@null" />
                 </LinearLayout>
 
                 <Button
                     android:id="@+id/sms_permissions"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:layout_marginTop="8dp"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="7dp"
                     android:background="@drawable/bg_button_secondary"
                     android:text="SMS Permissions"
                     android:textAllCaps="false"
-                    android:textColor="#DDE1E5"
-                    android:textSize="13sp"
+                    android:textColor="#AEB7C0"
+                    android:textSize="11sp"
                     android:stateListAnimator="@null" />
             </LinearLayout>
 
+            <!-- Protection Features -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="11dp"
+                android:background="@drawable/bg_panel"
                 android:orientation="vertical"
-                android:padding="16dp"
-                android:background="@drawable/bg_panel">
+                android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Security features"
+                    android:text="Protection Features"
                     android:textColor="#F0F2F4"
-                    android:textSize="16sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <Switch
                     android:id="@+id/location_monitor_toggle"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:layout_marginTop="8dp"
-                    android:text="Location monitor"
-                    android:textColor="#DDE1E5"
-                    android:textSize="14sp"
-                    android:buttonTint="#00E676" />
+                    android:layout_height="38dp"
+                    android:layout_marginTop="6dp"
+                    android:text="Location Monitor"
+                    android:textColor="#DDE3E8"
+                    android:textSize="12sp"
+                    android:buttonTint="#35D878" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="2dp"
-                    android:text="Checks location every 10 minutes"
-                    android:textColor="#737C86"
-                    android:textSize="12sp" />
+                    android:text="Check every 10 minutes"
+                    android:textColor="#68727C"
+                    android:textSize="9sp" />
 
                 <Switch
                     android:id="@+id/sim_removal_toggle"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:layout_marginTop="4dp"
-                    android:text="SIM removal notification"
-                    android:textColor="#DDE1E5"
-                    android:textSize="14sp"
-                    android:buttonTint="#00E676" />
+                    android:layout_height="38dp"
+                    android:layout_marginTop="2dp"
+                    android:text="SIM Removal Alert"
+                    android:textColor="#DDE3E8"
+                    android:textSize="12sp"
+                    android:buttonTint="#35D878" />
 
                 <Switch
                     android:id="@+id/anti_theft_toggle"
                     android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:layout_marginTop="4dp"
-                    android:text="Anti-theft alert"
-                    android:textColor="#DDE1E5"
-                    android:textSize="14sp"
-                    android:buttonTint="#00E676" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="Anti-theft message"
-                    android:textColor="#8B939C"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:layout_height="38dp"
+                    android:layout_marginTop="2dp"
+                    android:text="Anti-Theft Alert"
+                    android:textColor="#DDE3E8"
+                    android:textSize="12sp"
+                    android:buttonTint="#35D878" />
 
                 <EditText
                     android:id="@+id/anti_theft_message"
                     android:layout_width="match_parent"
-                    android:layout_height="92dp"
-                    android:layout_marginTop="6dp"
+                    android:layout_height="58dp"
+                    android:layout_marginTop="5dp"
                     android:background="@drawable/bg_input"
                     android:gravity="top|start"
+                    android:hint="Anti-theft message"
                     android:inputType="textMultiLine|textCapSentences"
-                    android:padding="10dp"
-                    android:textColor="#F0F2F4"
-                    android:textColorHint="#6F7882"
-                    android:textSize="14sp" />
+                    android:padding="8dp"
+                    android:textColor="#E8EDF2"
+                    android:textColorHint="#606A74"
+                    android:textSize="11sp" />
 
                 <Button
                     android:id="@+id/save_security_features"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="10dp"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="7dp"
                     android:background="@drawable/bg_button_green"
                     android:text="Save Security Settings"
                     android:textAllCaps="false"
-                    android:textColor="#08110B"
-                    android:textSize="13sp"
+                    android:textColor="#071009"
+                    android:textSize="11sp"
                     android:textStyle="bold"
                     android:stateListAnimator="@null" />
             </LinearLayout>
 
+            <!-- Remote Commands -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="11dp"
+                android:background="@drawable/bg_panel"
                 android:orientation="vertical"
-                android:padding="16dp"
-                android:background="@drawable/bg_panel">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="System Status"
-                    android:textColor="#F0F2F4"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                android:padding="14dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <LinearLayout
+                    <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:text="Remote Commands"
+                        android:textColor="#F0F2F4"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Security PIN"
-                            android:textColor="#808994"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/status_security_pin"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="Receive SMS"
-                            android:textColor="#808994"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/status_receive_sms"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="Read Phone State"
-                            android:textColor="#808994"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/status_phone_state"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="Location"
-                            android:textColor="#808994"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/status_location"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Trusted Alert No."
-                            android:textColor="#808994"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/status_trusted_number"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="Send SMS"
-                            android:textColor="#808994"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/status_send_sms"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:text="Background Location"
-                            android:textColor="#808994"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/status_bg_location"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+                        android:text="SMS"
+                        android:textColor="#7F8994"
+                        android:textSize="9sp" />
                 </LinearLayout>
 
-                <View
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="14dp"
-                    android:background="#33383E" />
+                    android:layout_height="36dp"
+                    android:layout_marginTop="9dp"
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/status_security_features"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:textColor="#AEB5BE"
-                    android:textSize="12sp"
-                    android:lineSpacingExtra="2dp" />
+                    <Button
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_status_item"
+                        android:text="STATUS"
+                        android:textColor="#BFC7CE"
+                        android:textSize="9sp"
+                        android:stateListAnimator="@null" />
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="12dp"
-                    android:background="#33383E" />
+                    <Space
+                        android:layout_width="6dp"
+                        android:layout_height="1dp" />
 
-                <TextView
-                    android:id="@+id/status_receiver"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="Background receiver: READY ✓"
-                    android:textColor="#AEB5BE"
-                    android:textSize="12sp" />
+                    <Button
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_status_item"
+                        android:text="LOCATION"
+                        android:textColor="#BFC7CE"
+                        android:textSize="9sp"
+                        android:stateListAnimator="@null" />
 
-                <TextView
+                    <Space
+                        android:layout_width="6dp"
+                        android:layout_height="1dp" />
+
+                    <Button
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_status_item"
+                        android:text="ALERT"
+                        android:textColor="#BFC7CE"
+                        android:textSize="9sp"
+                        android:stateListAnimator="@null" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="36dp"
                     android:layout_marginTop="6dp"
-                    android:text="SMS_RECEIVED handled by SmsReceiver."
-                    android:textColor="#7D858E"
-                    android:textSize="12sp" />
+                    android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="SIM_STATE_CHANGED handled by SimChangeReceiver."
-                    android:textColor="#7D858E"
-                    android:textSize="12sp" />
+                    <Button
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_status_item"
+                        android:text="ALARM"
+                        android:textColor="#BFC7CE"
+                        android:textSize="9sp"
+                        android:stateListAnimator="@null" />
 
-                <TextView
-                    android:id="@+id/last_event_text"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="LAST EVENT: None"
-                    android:textColor="#FF6B6B"
-                    android:textSize="12sp"
-                    android:maxLines="3" />
+                    <Space
+                        android:layout_width="6dp"
+                        android:layout_height="1dp" />
+
+                    <Button
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_status_item"
+                        android:text="LOST"
+                        android:textColor="#BFC7CE"
+                        android:textSize="9sp"
+                        android:stateListAnimator="@null" />
+
+                    <Space
+                        android:layout_width="6dp"
+                        android:layout_height="1dp" />
+
+                    <Button
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_status_item"
+                        android:text="FOUND"
+                        android:textColor="#BFC7CE"
+                        android:textSize="9sp"
+                        android:stateListAnimator="@null" />
+                </LinearLayout>
             </LinearLayout>
+
+            <!-- Kept for MainActivity diagnostics; visually hidden from the compact UI. -->
+            <TextView
+                android:id="@+id/status_security_pin"
+                android:layout_width="1dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/status_send_sms"
+                android:layout_width="1dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/status_phone_state"
+                android:layout_width="1dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/status_trusted_number"
+                android:layout_width="1dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/status_bg_location"
+                android:layout_width="1dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/status_receiver"
+                android:layout_width="1dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/last_event_text"
+                android:layout_width="1dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
 
         </LinearLayout>
     </ScrollView>
